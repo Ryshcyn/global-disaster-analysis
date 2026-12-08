@@ -1,0 +1,14 @@
+disaster_type_id,disaster_type,hazard_group
+1,Animal accident,Biological
+2,Drought,Hydro-Meteorological & Climatological
+3,Earthquake,Geophysical
+4,Epidemic,Biological
+5,Extreme temperature,Hydro-Meteorological & Climatological
+6,Flood,Hydro-Meteorological & Climatological
+7,Impact,Other / Extra-Terrestrial
+8,Insect infestation,Biological
+9,Landslide,Hydro-Meteorological & Climatological
+10,Mass movement (dry),Geophysical
+11,Storm,Hydro-Meteorological & Climatological
+12,Volcanic activity,Geophysical
+13,Wildfire,Hydro-Meteorological & Climatological

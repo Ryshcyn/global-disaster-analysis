@@ -1,44 +1,78 @@
-# Global Disaster Analysis
+# Global Disaster Analysis | 全球自然灾害多维度分析与 BI 决策支持
 
-[English overview](README.en.md) · [中文报告](reports/case-study.zh-CN.md) · [English report](reports/case-study.en.md)
+[![Python](https://img.shields.io/badge/Python-3.11%2B-1B365D?logo=python&logoColor=white)](src/)
+[![Pandas & NumPy](https://img.shields.io/badge/Data-Pandas%20%7C%20NumPy-3B6E9C)](src/analysis.py)
+[![Visualization](https://img.shields.io/badge/Viz-Matplotlib%20%7C%20Plotly-2A9D8F)](src/visuals.py)
+[![Power BI](https://img.shields.io/badge/BI-Power%20BI%20Star%20Schema-D95F02)](powerbi/README.md)
+[![License: MIT](https://img.shields.io/badge/License-MIT-475569)](LICENSE)
 
-**全球自然灾害记录的分布、经济损失集中度与数据覆盖分析。**
+[English README](README.en.md) · [中文完整报告](reports/case-study.zh-CN.md) · [English Report](reports/case-study.en.md) · [Power BI 看板说明](powerbi/README.md)
 
-Python · Pandas · NumPy · Matplotlib · Plotly · Jupyter
+**面向 1970—2020 年全球自然灾害历史记录的端到端数据分析作品集：涵盖自动化数据校验、缺失值治理、帕累托尾部风险建模、出版级统一可视化及 Power BI 星型模型交付。**
 
-本项目基于全球自然灾害历史记录，开展数据质量评估、时间与地域分布分析、灾害类型比较及经济损失集中度分析。
-数据处理、统计分析、可视化与报告撰写独立完成；每项发现均可追溯到代码、数据定义与计算结果。
+![高管总览仪表盘预览](reports/figures/00_executive_dashboard.png)
 
-## 项目回答什么
+---
 
-1. 灾害记录在时间、类型和地域上如何分布？
-2. 少量国家级影响记录贡献了多少已报告经济损失？
-3. 大量缺失值如何限制趋势与跨地区比较？
+## 项目亮点与业务价值
 
-## 核心发现
+自然灾害数据往往同时受到**真实灾害发生**与**历史报告覆盖不均**的双重影响。本项目独立构建了一套可复现、可审计的端到端分析管线，重点解决三个核心问题：
 
-统一分析 **1970—2020**，包含 **14,329 条国家级灾害影响记录**，涉及 **228 个国家或地区**。
-同一跨国灾害可能有多条国家级记录，不能直接把记录数称作独立灾害数。
+1. **时空与灾种分布：** 51 年间全球国家级灾害记录在不同年份、日历月、大洲及灾害类型中如何演进？
+2. **经济损失尾部集中度：** 极少数巨灾记录贡献了多大比例的已报告经济损失？
+3. **数据完整性与 BI 落地：** 超过六成的经济损失缺失如何约束结论？如何将清洗后的星型模型表平滑对接到 Power BI 看板中？
 
-- 经济损失缺失 **66.62%**，死亡人数缺失 **30.16%**；未知影响不填为零。
-- 在 **4,783 条有经济损失数据的记录中**，最大的 **486 条（10.16%）**贡献了已记录损失的 80%。
-- 以上为历史快照的描述性结果。损失是名义美元，不据此认定实际风险增长或推断因果关系。
+---
 
-![Reported loss concentration](reports/figures/04_loss_concentration.png)
+## 端到端分析架构
 
-## 查看成果
+```mermaid
+flowchart LR
+    A["Raw CSV<br/>1970-2021_DISASTERS.csv<br/>14,644 rows × 47 cols"] --> B["Python ETL & QA<br/>src/analysis.py<br/>Schema/ISO/缺失值门禁"]
+    B --> C["统计建模与汇总<br/>reports/tables/*.csv<br/>summary.json"]
+    B --> D["统一视觉规范出图<br/>src/visuals.py<br/>9 张 PNG + 交互 HTML"]
+    B --> E["Power BI 星型模型导出<br/>src/bi_export.py<br/>reports/bi/*.csv"]
+    C --> F["中英文分析报告<br/>case-study.zh-CN.md<br/>case-study.en.md"]
+    E --> G["Power BI 看板<br/>powerbi/README.md<br/>高管总览与多维筛选"]
+```
 
-- [完整中文分析报告](reports/case-study.zh-CN.md)：原始数据结构、清洗流程、八个图表模块及综合讨论。
-- [Full English report](reports/case-study.en.md): dataset structure, preprocessing, eight analytical modules and discussion.
-- [已执行 Notebook](notebooks/disaster_analysis.ipynb)：从读取到汇总、出图的完整流程。
-- [离线交互式国家排名](reports/figures/08_country_explorer.html)：下载后用浏览器打开，无需网络。
-- [数据来源与获取](docs/DATA.md)、[分析方法](docs/METHODOLOGY.md)。
+---
 
-GitHub 不直接执行 HTML 内的交互脚本；README、报告和 Notebook 中的静态图可直接查看。
+## 核心发现一览（1970—2020）
 
-## 如何复现
+统一锁定 **1970—2020 年**作为分析窗口，包含 **14,329 条国家级灾害影响记录**（对应 **12,660 个独立事件编号**，覆盖 **228 个国家或地区**）：
 
-建议使用 Python 3.12。在项目根目录执行：
+| 维度 | 核心数据 | 关键解读 |
+| --- | --- | --- |
+| **高频灾害主体** | 洪水与风暴合计占 **63.05%** | 高频并不等同于高损；地震记录远少于洪水，但已报告损失逼近洪水 |
+| **帕累托尾部风险** | 前 **10.16%**（486 条）贡献 **80%** 已报告损失 | 在 4,783 条已知损失记录中呈显著重尾分布，均值极易受尾部牵引 |
+| **经济损失缺失率** | **66.62%**（死亡人数缺失 **30.16%**） | 严禁将未知填零；所有金额统计必须与覆盖率并列呈现 |
+| **国家层面分化** | 频次前三：美 / 中 / 印；损失前三：美 / 中 / 日（占 **58.4%**） | 频次榜与损失榜衡量不同维度，需结合资产密度与覆盖率综合研判 |
+
+---
+
+## Power BI 看板与星型模型数据（Star Schema）
+
+为了让业务方无需运行代码即可在 Power BI 中自由筛选与下钻，本项目通过 `src/bi_export.py` 自动导出可直接导入 Power BI Desktop 的星型模型数据表：
+
+- **4 张标准 BI 表（[`reports/bi/`](reports/bi/)）：** 包含 `dim_calendar`、`dim_geography`、`dim_disaster_type` 三张维度表与 `fact_disaster_summary` 聚合事实表（单向 `1:*` 关系，全缺失分组保留为空值，不暴露逐行敏感原始数据）。
+- **看板布局与使用说明（[`powerbi/README.md`](powerbi/README.md)）：** 在 Power BI Desktop 中直接导入这 4 张 CSV 并建立模型关联即可快速搭建交互式仪表盘（见上方高管总览图布局）。
+
+---
+
+## 核心交付物导航
+
+- 📊 **[完整中文分析报告](reports/case-study.zh-CN.md)** | **[Full English Report](reports/case-study.en.md)**：结构、清洗逻辑、八大模块深度洞察与 Power BI 落地说明。
+- 🧭 **[Power BI 看板说明](powerbi/README.md)**：星型模型 ER 关系图、`reports/bi/` 表格说明与 Power BI Desktop 建表画图步骤。
+- 📓 **[已执行 Jupyter Notebook](notebooks/disaster_analysis.ipynb)**：端到端代码运行记录与内嵌图表。
+- 🌐 **[离线交互式国家排名（HTML）](reports/figures/08_country_explorer.html)**：下载后浏览器直接打开，支持按覆盖率着色与悬停明细（GitHub 不直接渲染交互脚本）。
+- 📚 **配套文档：** [数据说明](docs/DATA.md) · [分析方法](docs/METHODOLOGY.md) · [简历表述与面试问答](docs/INTERVIEW.zh-CN.md)
+
+---
+
+## 快速复现
+
+建议使用 Python 3.11+。在项目根目录运行：
 
 ```bash
 python -m venv .venv
@@ -46,43 +80,35 @@ source .venv/bin/activate
 python -m pip install -r requirements.txt
 ```
 
-按 [数据说明](docs/DATA.md) 将有权使用的历史 CSV 放入 `data/raw/1970-2021_DISASTERS.csv`，然后执行：
+按 [数据说明](docs/DATA.md) 将原始 CSV 放置于 `data/raw/1970-2021_DISASTERS.csv`（或通过 `--input` 指定路径），随后一键运行：
 
 ```bash
-python -m src.run
-python -m unittest discover -s tests -v
-python tools/execute_notebook.py
+python -m src.run                         # 清洗、汇总、导出 Power BI 星型表并生成全部图表
+python -m unittest discover -s tests -v   # 运行 6 项统计口径、缺失值与星型模型回归测试
+python tools/execute_notebook.py          # 重新执行并校验 Notebook
 ```
 
-可以使用 `python -m src.run --input /path/to/file.csv` 指定其他位置。
-输入指纹和精确结果保存在 [summary.json](reports/summary.json)。不同来源版本可能产生不同结果。
-原始和逐行清洗数据不随仓库分发；已保存的图表、汇总表与 Notebook 可直接阅读。
+> 原始 CSV 不随仓库分发；输入文件 SHA-256 指纹及精确指标保存在 [`reports/summary.json`](reports/summary.json)，仓库内已保存的图表、汇总表、BI 星型表与双语报告均可直接查阅。
 
-## 分析设计
+---
 
-- 对唯一记录编号、必要字段、数值有效性、国家后缀进行验证。
-- 频次按记录行数计算，避免名称缺失导致漏计。
-- 年份只筛选一次；各图统一使用 1970—2020。
-- 未知死亡、受影响人数和损失保持未知；全缺失分组汇总不伪装成零。
-- 全球使用日历月，未知月份不填 6 月，不套用统一季节。
-- 损失图同时展示覆盖率，集中度明确分母，不输出未经校准的综合严重程度评分。
-
-## 目录
+## 项目目录
 
 ```text
-src/          数据校验、指标计算、图表与报告生成
-notebooks/    已执行的分析流程
-reports/      报告、汇总结果及静态/交互图表
-docs/         数据、方法、面试讲解与发布说明
-tests/        统计口径与缺失值回归测试
-tools/        Notebook 执行及公开包生成
-data/raw/     本地输入，Git 忽略，不随发布包分发
+global-disaster-analysis/
+├── src/                # 核心管线：校验清洗 (analysis.py)、BI导出 (bi_export.py)、可视化 (visuals.py)、入口 (run.py)
+├── powerbi/            # Power BI 看板说明与 .pbix 存放目录
+├── reports/            # 中英文分析报告、汇总表 (tables/)、BI 星型表 (bi/)、9 张高清图表及交互 HTML
+├── notebooks/          # 已执行的端到端分析 Notebook
+├── tests/              # 统计口径、缺失值策略与星型模型外键完整性单元测试
+├── docs/               # 数据字典、方法论、简历与面试讲解指南
+├── tools/              # Notebook 自动化执行与公开包打包工具
+└── LICENSE             # MIT 开源许可证
 ```
 
-## 数据来源与限制
+---
 
-课程报告所列来源为 [Kaggle 历史灾害数据集](https://www.kaggle.com/datasets/brsdincer/all-natural-disasters-19002021-eosdis)。
-本地快照尚未与线上版本逐字节核验。记录粒度参考 [EM-DAT 官方结构](https://doc.emdat.be/docs/data-structure-and-content/core-structure-of-the-database/)。
-数据缺失、历史报告覆盖、分类变化及未调整的价格水平限制了跨国和跨期解读。
-本项目是探索性分析，不提供灾害预测或保险定价。
-第三方数据按其原条款使用，仓库不另行授予数据分发权；详见 [数据说明](docs/DATA.md)。
+## 数据来源与开源协议
+
+- **代码与文档许可：** 本仓库所有代码、文档、Power BI 语义脚本及分析报告均采用 **[MIT License](LICENSE)** 开源。
+- **第三方数据说明：** 历史灾害数据来源登记为 [Kaggle: ALL NATURAL DISASTERS 1900-2021 / EOSDIS](https://www.kaggle.com/datasets/brsdincer/all-natural-disasters-19002021-eosdis)，字段结构参考 [EM-DAT 官方规范](https://doc.emdat.be/docs/data-structure-and-content/core-structure-of-the-database/)。第三方原始数据遵循其原有条款，本仓库不提供原始数据再分发授权。
