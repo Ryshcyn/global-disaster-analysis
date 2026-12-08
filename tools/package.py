@@ -21,7 +21,6 @@ ALLOWLIST_PATTERNS: list[str] = [
     "requirements-tested.txt",
     ".gitignore",
     "docs/*.md",
-    "powerbi/*",
     "src/*.py",
     "tools/*.py",
     "tests/*.py",
