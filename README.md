@@ -8,7 +8,7 @@
 
 [English README](README.en.md) · [中文完整报告](reports/case-study.zh-CN.md) · [English Report](reports/case-study.en.md) · [Power BI 看板说明](powerbi/README.md)
 
-**面向 1970—2020 年全球自然灾害历史记录的端到端数据分析作品集：涵盖自动化数据校验、缺失值治理、帕累托尾部风险建模、出版级统一可视化及 Power BI 星型模型交付。**
+**面向 1970—2020 年全球自然灾害历史记录的端到端数据分析作品集：涵盖自动化数据校验、缺失值治理、帕累托尾部风险建模。**
 
 ![高管总览仪表盘预览](reports/figures/00_executive_dashboard.png)
 
