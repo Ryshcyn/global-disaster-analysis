@@ -47,7 +47,7 @@ Anchored to a single fixed **1970–2020** window covering **14,329 country-leve
 | **Dominant Hazards** | Floods & Storms = **63.05%** of records | Frequency leaders differ from severity leaders: earthquakes approach flood-level damages with far fewer records |
 | **Pareto Tail Risk** | Top **10.16%** (486 records) = **80%** of reported loss | Severe right-skewed tail among 4,783 observed-loss records; means are easily distorted by mega-catastrophes |
 | **Data Missingness** | **66.62%** missing loss (**30.16%** missing deaths) | Unknown impacts are never zero-filled; monetary metrics are always paired with coverage % |
-| **Country Divergence** | Count Top 3: US / China / India · Loss Top 3: US / China / Japan (**58.4%**) | Comparing count, reported loss, and coverage together avoids misleading single-metric country rankings |
+| **Country Divergence** | Count Top 3: US / China / India · Loss Top 3: US / China / Japan (**62.12%**) | Comparing count, reported loss, and coverage together avoids misleading single-metric country rankings |
 
 ---
 

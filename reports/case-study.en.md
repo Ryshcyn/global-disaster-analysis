@@ -1,80 +1,52 @@
 # Multidimensional Analysis of Global Natural Disaster Records (1970–2020)
 
-[中文分析报告](case-study.zh-CN.md) · [English Project Overview](../README.en.md) · [Power BI Guide](../powerbi/README.md)
+[中文分析报告](case-study.zh-CN.md) · [English Project Overview](../README.en.md)
 
 ---
 
 ## Executive Summary
 
-Historical disaster databases capture both the physical occurrence of natural hazards and the uneven maturity of national reporting systems. Analyzing **14,329 country-level disaster impact records from 1970–2020** (spanning **12,660 distinct event IDs** across **228 countries and territories**), this study delivers an end-to-end reproducible analytics pipeline spanning Python data engineering, statistical profiling, publication-grade visualization, and a Power BI Star Schema semantic layer.
+Historical disaster records reflect both the physical occurrence of extreme natural events and wide differences in how countries document and value impacts. Analyzing **14,329 country-level disaster impact records from 1970–2020** (representing **12,660 distinct events** across **228 countries and territories**), this report examines three core questions: How are recorded disasters distributed across time, geography, and hazard types? How concentrated are reported economic losses? And how does missing data shape what we can reliably conclude?
 
-![Executive Overview Dashboard Blueprint](figures/00_executive_dashboard.png)
+![Global Natural Disaster Overview](figures/00_executive_dashboard.png)
 
-| Headline KPI | Result | Methodological Scope |
+| Headline Metric | Result | Notes |
 | --- | --- | --- |
-| **Analysis Population** | **14,329 country-impact records** (1970–2020) | Excludes 315 unverified 2021 rows |
-| **Dominant Hazard Types** | Floods & Storms = **63.05%** | Row-level count (`size`), including unnamed events |
-| **Reported Nominal Loss** | **$3.67 Trillion USD** | Sum of 4,783 observed-loss records; nominal USD |
-| **Pareto Loss Concentration** | Top **10.16%** (486 records) = **80%** of loss | Observed-loss denominator; severe tail risk |
-| **Economic Loss Missingness** | **66.62%** (Deaths missing: 30.16%) | Strictly preserved as `NaN`; never zero-filled |
+| Scope & Sample Size | **14,329 country-impact records** (1970–2020) | Excludes 315 unverified 2021 rows |
+| Most Frequent Hazards | Floods & Storms = **63.05%** of records | Includes all records, named and unnamed |
+| Reported Nominal Loss | **USD 3.67 Trillion** | Sum of 4,783 observed-loss records; nominal USD |
+| Loss Concentration | Top **486 records** (10.16%) = **80%** of loss | Observed-loss denominator; steep Pareto tail |
+| Core Field Missingness | Economic loss **66.62%** · Deaths **30.16%** | Unknown values retained as missing, never zero-filled |
 
-**Key Takeaways at a Glance:**
-1. **Frequency vs. Severity Divergence:** Floods and storms dominate record counts, yet storms and earthquakes account for disproportionate economic damage—frequency rankings alone miss severe tail hazards.
-2. **Extreme Pareto Tail Risk:** Within observed-loss records, just **10.16%** of records generate **80%** of cumulative reported damages, making arithmetic means highly sensitive to outlier catastrophes.
-3. **Coverage as a Mandatory Guardrail:** Over two-thirds of records lack economic loss values, and coverage varies sharply across years and continents. Monetary rankings must always be interpreted alongside reporting completeness.
+Three takeaways stand out:
+1. **Frequency and monetary severity diverge**: Floods and storms dominate event counts, yet storms and earthquakes account for disproportionate economic damage—looking at frequency alone misses severe tail hazards.
+2. **Economic losses are heavily concentrated**: Within records that report monetary damage, roughly one in ten accounts for 80% of cumulative reported loss, making simple averages easily distorted by extreme catastrophes.
+3. **Reporting coverage must accompany every monetary comparison**: More than two-thirds of records lack economic loss values, and coverage fluctuates sharply across continents and decades.
 
 ---
 
-## 1. Analytical Scope & Framework
+## 1. Background and Analytical Questions
 
-In disaster risk intelligence and public-sector analytics, single-metric summaries frequently mislead: frequency counts overlook rare mega-catastrophes, while raw monetary rankings risk mistaking poor reporting coverage for low vulnerability. This study addresses three connected questions:
+Single-metric summaries rarely capture the reality of disaster risk. Focusing purely on record counts overlooks rare, high-impact earthquakes and mega-storms; focusing purely on nominal damage totals risks mistaking poor reporting coverage for low vulnerability.
 
-1. **Spatiotemporal & Hazard Structure:** How are recorded impacts distributed across 51 years, calendar months, continents, and disaster types?
-2. **Tail-Risk Concentration:** To what extent do a small fraction of extreme country-impact records dominate reported economic losses?
-3. **Data Quality & BI Enablement:** How does missingness constrain cross-country and cross-decade comparisons, and how can clean Star Schema exports power an executive Power BI dashboard?
-
-The pipeline follows a reproducible **Python (Pandas / NumPy) → Matplotlib / Plotly → Power BI Star Schema** architecture so every KPI in the reports, charts, notebook, and BI tables reconciles to the exact same validated population.
+To build a balanced picture, this report walks through three connected questions:
+1. **Spatiotemporal & Hazard Structure**: How do recorded impacts vary across five decades, calendar months, continents, and disaster types?
+2. **Economic Loss Concentration**: To what extent do a small number of extreme records and countries drive cumulative reported losses?
+3. **Data Completeness & Boundaries**: Where are the largest reporting gaps, and how do they constrain cross-country and cross-decade comparisons?
 
 ---
 
-## 2. Data Architecture & Quality Baseline
+## 2. Data Overview and Analytical Definitions
 
-### 2.1 Source, Scale, and Observation Grain
+### 2.1 Scale and Unit of Observation
 
-The study uses the public historical snapshot `1970-2021_DISASTERS.csv` (**14,644 rows × 47 columns**; SHA-256 recorded in [summary.json](summary.json)), documented under [ALL NATURAL DISASTERS 1900-2021 / EOSDIS on Kaggle](https://www.kaggle.com/datasets/brsdincer/all-natural-disasters-19002021-eosdis) and aligned with the [EM-DAT country-impact table schema](https://doc.emdat.be/docs/data-structure-and-content/core-structure-of-the-database/).
+The raw historical dataset contains **14,644 rows and 47 columns** covering 1970–2021, following the EM-DAT public table structure. Because 2021 coverage is unverified, the analysis uses a single consistent window of **1970–2020**, yielding **14,329 records**.
 
-Each row represents **one disaster's impact in one country**. The primary key `Dis No` follows a `year-event sequence-ISO` pattern (e.g., `2000-0001-AAA`). Cross-border events therefore generate multiple country-level rows: the 14,329 records in 1970–2020 correspond to **12,660 distinct `Event_ID`s**. All frequency metrics consistently use country-impact records to prevent conflating distinct global events with national impacts.
+An essential distinction in this dataset is between **country-level impact records** and **distinct global events**. Each row captures one disaster's impact in one country, keyed by `Dis No` (`year-event sequence-ISO`, such as `2000-0001-AAA`). When a cross-border disaster affects multiple countries, it generates multiple rows—the 14,329 records in our window correspond to **12,660 distinct event IDs**. All frequency metrics in this report consistently count country-impact records so the unit of observation never shifts mid-analysis.
 
-### 2.2 Schema Structure
+### 2.2 Schema Breadth and Sparsity
 
-| Field Group | Representative Columns | Analytical Role |
-| --- | --- | --- |
-| **Identifiers & Taxonomy** | `Dis No`, `Disaster Group`, `Disaster Type`, `Event Name` | Uniqueness checks, hazard grouping, grain reconciliation |
-| **Geography** | `Country`, `ISO`, `Region`, `Continent`, coordinates | Country- and continent-level spatial comparisons |
-| **Timing** | `Year`, `Start Month`, start/end date components | Window selection, annual trends, calendar-month profile |
-| **Human Impacts** | `Total Deaths`, `Total Affected`, `No Injured`, `No Homeless` | Completeness profiling and observed human totals |
-| **Economic Impacts** | `Total Damages ('000 US$)`, insured damages, `CPI` | Nominal loss totals and Pareto concentration modeling |
-| **Response Context** | `Appeal`, `Declaration`, aid contributions | Background context; excluded from primary rankings |
-
-On import, 28 columns are string/object types and the rest are numeric. Integer concepts such as `Start Month` or casualty counts appear as floating-point columns whenever nulls are present.
-
-### 2.3 Distinguishing Missingness from True Zeros (Illustrative Layout)
-
-The constructed rows below (not actual records) illustrate three critical schema rules:
-
-| Dis No | Year | Disaster Type | Country / ISO | Start Month | Total Deaths | Total Damages ('000 US$) |
-| --- | --- | --- | --- | --- | --- | --- |
-| 2000-0001-AAA | 2000 | Flood | Example Country A / AAA | 7 | 12 | 25000 |
-| 2000-0001-BBB | 2000 | Flood | Example Country B / BBB | 7 | *Missing* | 8000 |
-| 2000-0002-AAA | 2000 | Storm | Example Country A / AAA | *Missing* | 0 | *Missing* |
-
-- **Cross-border grain:** Rows 1 and 2 share event ID `2000-0001` across two countries.
-- **Zero ≠ Missing:** Row 3 explicitly records `0` deaths; Row 2 is unknown and must never be imputed as zero.
-- **Optional names:** **10,999 raw rows (75.11%)** lack an `Event Name`, so counts must use `size()` rather than `count()` on optional text fields.
-
-### 2.4 Raw Dataset Sparsity
-
-The six most incomplete fields in the raw 14,644-row file highlight why auxiliary financial columns cannot support broad cross-country rankings:
+While the table spans identifiers, geography, timing, casualties, economic damages, and emergency response fields, information density varies dramatically. The six most incomplete fields in the raw file all exceed 92% missingness:
 
 | Raw Field | Missing Records | Share of Raw Dataset |
 | --- | --- | --- |
@@ -85,47 +57,34 @@ The six most incomplete fields in the raw 14,644-row file highlight why auxiliar
 | Disaster Subsubtype | 13,600 | 92.87% |
 | Insured Damages ('000 US$) | 13,550 | 92.53% |
 
----
+Because auxiliary financial and response fields are rarely populated, the core analysis focuses on better-documented dimensions: time, continent and country, disaster type, deaths, affected populations, and total reported economic damage.
 
-## 3. Data Engineering & Metric Definitions
+### 2.3 Cleaning Principles and Metric Definitions
 
-### 3.1 Validation & Cleaning Pipeline
+Four rules keep the statistics consistent across every chart and table:
 
-`src/analysis.py` enforces an 8-stage deterministic pipeline: **load → schema check → text normalization → strict numeric parsing → fixed-window filtering → ID/ISO integrity checks → impact & month validation → feature derivation**.
+- **Unknown is not zero**: Blank entries for deaths or economic damage mean no figure was documented—not that zero impact occurred. All missing impact values remain null, and groups with zero observed losses are labeled *Unknown* rather than `0`.
+- **Never count by event name**: **10,999 raw rows** (75.11%) have no `Event Name`. Every frequency metric counts rows directly via unique record IDs so unnamed events are never dropped.
+- **Keep valid calendar months only**: Only integer months from 1 to 12 enter the monthly chart; the 266 records with unknown start months are excluded from that single module while remaining in all annual, regional, and hazard counts.
+- **Retain nominal USD and tail extremes**: Because raw CPI base-year conventions are unverified, damages remain in nominal USD (converted from thousands to billions). Extreme high-loss observations are kept intact because tail concentration is central to the analysis.
 
-| Pipeline Stage | Validation / Transformation Rule | Analytical Purpose |
-| --- | --- | --- |
-| **Schema Check** | Require all 10 core identifier, time, geography, and impact columns | Catch upstream schema drift immediately |
-| **Text Normalization** | Trim leading/trailing whitespace; map empty strings to `pd.NA` | Prevent split categories (e.g., `"Extreme temperature "`) |
-| **Numeric Parsing** | Coerce numerics strictly; raise `ValueError` on non-null unparseable strings | Eliminate silent data corruption |
-| **Fixed Window** | Filter to 1970–2020 (315 rows excluded) | Keep one consistent population; exclude unverified 2021 data |
-| **ID & ISO Integrity** | Enforce unique `Dis No`, regex format, and `Dis No` suffix == `ISO` | Guarantee traceability and accurate country grouping |
-| **Impact & Month Checks** | Reject negative/infinite values; allow integer months 1–12 only | Avoid artificial monthly spikes or silent date imputation |
-| **Feature Derivation** | Derive `Event_ID`, `Decade`, and `Month_Invalid` flags | Enable grain audits, decade summaries, and BI dimensions |
+The illustrative (synthetic) rows below highlight cross-border records and the difference between a recorded zero and a missing value:
 
-The raw input contains **0 exact duplicate rows**, zero invalid months (**0**), and **266 unknown start months**. Incomplete impact rows remain in the population so frequency analyses reflect full coverage.
-
-### 3.2 Core Metric Definitions
-
-| Metric | Formula | Denominator / Unit |
-| --- | --- | --- |
-| **Country-Impact Records** | Row count of unique `Dis No` (`size`) | Records (unnamed events included) |
-| **Loss Coverage (%)** | Non-null damage records / total group records | Percentage (observed zeros count as known) |
-| **Reported Economic Loss** | Sum of observed damages (`sum(min_count=1)`) | Input: USD thousands; charts: USD billions |
-| **80% Loss Concentration** | Minimum descending-rank count reaching 80% loss / observed-loss count | Observed-loss sample only |
-| **Calendar-Month Share** | Records in month / valid-month records | Unknown months excluded from monthly module only |
-
-> **Methodological Discipline:** Monetary figures remain in **nominal USD** (raw `CPI` base-year conventions are unverified). Extreme loss observations are retained because tail risk is the primary focus of concentration analysis, and all-missing groups display `Unknown` (`NaN` / `BLANK()`) rather than zero.
+| Dis No | Year | Disaster Type | Country / ISO | Start Month | Total Deaths | Total Damages ('000 US$) |
+| --- | --- | --- | --- | --- | --- | --- |
+| 2000-0001-AAA | 2000 | Flood | Example Country A / AAA | 7 | 12 | 25000 |
+| 2000-0001-BBB | 2000 | Flood | Example Country B / BBB | 7 | *Missing* | 8000 |
+| 2000-0002-AAA | 2000 | Storm | Example Country A / AAA | *Missing* | 0 | *Missing* |
 
 ---
 
-## 4. Analytical Findings (Eight Core Modules)
+## 3. Core Analytical Findings
 
-### 4.1 Temporal Trend: Record Volumes Peaked in the 2000s Before Stabilizing
+### 3.1 Temporal Trend: Record Counts Peaked in the 2000s Before Leveling Off
 
 ![Figure 1: Annual country-impact record counts](figures/01_annual_records.png)
 
-- **Core Finding:** Recorded country-level impacts rose sharply from the 1970s to a window peak of **532 records in 2002**. Complete decade totals show 2000–2009 had the highest annual average, followed by a modest pullback in 2010–2019 rather than a monotonic upward line.
+Recorded country-level impacts rose steadily from the 1970s to a window peak of **532 records in 2002**. After 2000, however, counts fluctuated at a high plateau rather than climbing monotonically. Grouping by complete ten-year periods makes this shift clear:
 
 | Period | Country-Impact Records | Annual Average |
 | --- | --- | --- |
@@ -135,15 +94,15 @@ The raw input contains **0 exact duplicate rows**, zero invalid months (**0**), 
 | 2000–2009 | 4,476 | 447.6 |
 | 2010–2019 | 3,768 | 376.8 |
 
-- **Interpretation & Boundary:** The trajectory blends true hazard occurrence with historical expansion in global disaster documentation. Without a constant-coverage baseline, this series should not be used alone to attribute climate-change effects or policy impact.
+The 2000–2009 decade averaged 447.6 records per year, followed by a pullback to 376.8 in 2010–2019. Because historical counts reflect both physical hazard occurrence and expanding global documentation capacity, this curve alone cannot isolate climate-change effects or attribute later declines to mitigation policy.
 
 ---
 
-### 4.2 Disaster Types: Frequency Leaders Differ from Monetary Loss Leaders
+### 3.2 Disaster Types: Frequency Leaders Differ from Monetary Loss Leaders
 
 ![Figure 2: Country-impact records by disaster type](figures/02_disaster_types.png)
 
-- **Core Finding:** Floods and storms account for **63.05%** of all records. However, monetary severity tells a different story: storms exceed floods in reported nominal losses, and earthquakes—despite far fewer records—approach flood-level total damages.
+**Floods** (5,112 records) and **storms** (3,922 records) account for **63.05%** of all recorded impacts. Yet ranking hazards by reported monetary damage tells a very different story:
 
 | Disaster Type | Records | Record Share | Loss Coverage | Reported Loss (USD B) |
 | --- | --- | --- | --- | --- |
@@ -161,15 +120,15 @@ The raw input contains **0 exact duplicate rows**, zero invalid months (**0**), 
 | Animal accident | 1 | 0.01% | 0.00% | Unknown |
 | Impact | 1 | 0.01% | 100.00% | 0.03 |
 
-- **Interpretation & Boundary:** Effective risk assessment separates high-frequency operational hazards from low-frequency, high-severity tail events. Categories with 0% loss coverage (such as *Epidemic*) have *unknown*—not zero—economic impacts.
+Storms generate nearly twice the reported nominal loss of floods (USD 1,587.51B vs. USD 872.55B), while **earthquakes**—with less than a quarter as many records as floods—reach USD 828.91B in reported damages. Effective risk planning must therefore separate recurring operational hazards from low-frequency, high-severity catastrophes. Meanwhile, *Epidemic* has 0% loss coverage in this window; its economic impact is *Unknown*, not zero.
 
 ---
 
-### 4.3 Data Quality: Over Two-Thirds of Records Lack Economic Loss Values
+### 3.3 Data Quality: Over Two-Thirds of Records Lack Economic Loss Data
 
 ![Figure 3: Missingness in core analytical fields](figures/03_missingness.png)
 
-- **Core Finding:** Economic loss is missing in **66.62%** of records (leaving 4,783 observed records), while deaths and affected-person counts are missing in over 20–30%. Start month is the most complete field at 98.14% coverage.
+Completeness varies widely across the four primary analytical fields:
 
 | Core Field | Observed Records | Missing Records | Missing Share |
 | --- | --- | --- | --- |
@@ -178,33 +137,35 @@ The raw input contains **0 exact duplicate rows**, zero invalid months (**0**), 
 | Total Damages ('000 US$) | 4,783 | 9,546 | 66.62% |
 | Start Month | 14,063 | 266 | 1.86% |
 
-- **Interpretation & Boundary:** Frequency analysis (n = 14,329) and monetary analysis (n = 4,783) operate on fundamentally different sample sizes. Because missingness is not proven to be random (MCAR), mean imputation is avoided.
+Start month is nearly complete (98.14%), deaths and affected counts are missing in roughly 25%–30% of rows, and economic loss is missing in **66.62%** of records—leaving 4,783 observed records for monetary analysis. Frequency patterns and monetary patterns therefore rest on very different sample sizes, and without evidence that missingness is random, mean imputation would distort totals.
 
 ---
 
-### 4.4 Loss Concentration: ~10% of Observed Records Drive 80% of Reported Losses
+### 3.4 Loss Concentration: ~10% of Observed Records Drive 80% of Reported Losses
 
 ![Figure 4: Concentration of reported economic loss](figures/04_loss_concentration.png)
 
-- **Core Finding:** Among **4,783 country-impact records with observed economic loss**, the top **486 records (10.16%)** account for **80%** of total reported loss.
-- **Interpretation & Boundary:** In heavily right-skewed distributions, averages are dominated by extreme tail events; concentration curves and quantiles provide much stronger decision support. The denominator is the observed-loss sample (including observed zeros, excluding missing rows), so this finding should not be oversimplified to "10% of all global disasters cause 80% of all true losses."
+Ranking the 4,783 observed-loss records from largest to smallest reveals a steep Pareto curve: the top **486 records** (**10.16%** of observed-loss records) account for **80%** of all reported economic damage.
+
+In a distribution this heavily right-skewed, arithmetic averages are pulled upward by a handful of extreme events, making concentration curves and quantiles far more informative. Because the denominator is the observed-loss sample (including recorded zeros, excluding missing values), this result describes reported losses rather than all unobserved global damages.
 
 ---
 
-### 4.5 Annual Economic Loss vs. Coverage: Reading Spikes in Context
+### 3.5 Annual Loss vs. Coverage: Interpreting Spikes in Context
 
 ![Figure 5: Annual reported economic loss and loss coverage](figures/05_loss_and_coverage.png)
 
-- **Core Finding:** Reported annual losses are punctuated by sharp tail-driven spikes—peaking in **2011 (USD 364.10B)** and **2017 (USD 326.08B)**. Simultaneously, annual loss coverage fluctuates substantially, dropping to **16.06% in 2019**.
-- **Interpretation & Boundary:** Pairing monetary totals with coverage on a shared timeline prevents false conclusions: a lower nominal total in a low-coverage year does not prove lower real-world damage.
+Viewing annual nominal losses alongside reporting coverage highlights two important dynamics. First, annual totals are punctuated by sharp tail-driven spikes—peaking in **2011** (USD 364.10B) and **2017** (USD 326.08B)—consistent with the concentrated loss distribution above. Second, annual reporting coverage fluctuates substantially, dropping to **16.06% in 2019**.
+
+Pairing the two panels guards against misinterpretation: a lower reported total in a low-coverage year does not prove lighter real-world impact, and nominal dollar growth across decades reflects price levels and asset growth as well as hazard activity.
 
 ---
 
-### 4.6 Calendar Months: Global Bimodal Peaks in January and July–August
+### 3.6 Calendar Months: Bimodal Global Peaks in January and July–August
 
 ![Figure 6: Country-impact records by start month](figures/06_calendar_month.png)
 
-- **Core Finding:** Across 14,063 valid-month records, **January (1,591)** ranks highest, followed by **July (1,476)** and **August (1,490)**. January's volume is driven by a mix of storm (382), flood (372), epidemic (352), rather than a single weather phenomenon.
+Across 14,063 valid-month records, **January** (1,591 records) ranks highest, followed closely by **August** (1,490) and **July** (1,476):
 
 | Start Month | Records | Share of Valid-Month Records |
 | --- | --- | --- |
@@ -221,15 +182,15 @@ The raw input contains **0 exact duplicate rows**, zero invalid months (**0**), 
 | 11 | 958 | 6.81% |
 | 12 | 1,021 | 7.26% |
 
-- **Interpretation & Boundary:** Because Northern and Southern Hemisphere seasons are inverted—and slow-onset hazards follow different start-month conventions—global monthly totals serve as a starting point for regional and hazard-specific segmentation rather than a single global seasonal cycle.
+Breaking down January shows that its peak is driven jointly by **storms** (382), **floods** (372), and **epidemics** (352), rather than a single weather phenomenon. Because Northern and Southern Hemisphere seasons are inverted—and slow-onset hazards follow different start-month conventions—global monthly totals serve best as a starting point for regional and hazard-specific breakdowns.
 
 ---
 
-### 4.7 Geography × Hazard Matrix: Distinct Continental Risk Profiles
+### 3.7 Geography × Hazard Matrix: Distinct Continental Profiles
 
 ![Figure 7: Disaster type by continent](figures/07_type_continent.png)
 
-- **Core Finding:** Asia leads overall frequency, anchored by **2,103 flood records**. Africa's **856 epidemic records** and Europe's **272 extreme-temperature records** highlight sharply divergent regional hazard mixes.
+Cross-tabulating hazard types against continents reveals sharp regional differences: **Asian floods** (2,103 records) form the largest single cell worldwide, **African epidemics** (856 records) stand out sharply in Africa's profile, and **European extreme temperatures** (272 records) reflect temperate-zone vulnerability.
 
 | Continent | Records | Record Share | Reported Loss Share | Loss Coverage |
 | --- | --- | --- | --- | --- |
@@ -239,15 +200,15 @@ The raw input contains **0 exact duplicate rows**, zero invalid months (**0**), 
 | Europe | 1,821 | 12.71% | 10.98% | 39.32% |
 | Oceania | 649 | 4.53% | 2.64% | 47.15% |
 
-- **Interpretation & Boundary:** Asia and the Americas represent the vast majority of reported nominal losses, whereas Africa exhibits much lower loss coverage—underscoring why low reported monetary totals cannot be equated with low economic vulnerability.
+Asia and the Americas together account for over 85% of reported nominal losses, while Africa represents just 1.01%—yet Africa's loss coverage is only **10.64%**, far below every other continent. That contrast underscores why low reported dollar totals cannot be equated with low economic vulnerability.
 
 ---
 
-### 4.8 Country Rankings: Record Leaders vs. Monetary Loss Leaders
+### 3.8 Country Rankings: Count Leaders vs. Monetary Loss Leaders
 
 ![Figure 8: Top ten countries by record count](figures/08_country_records.png)
 
-> 💡 **Interactive Explorer:** Download and open the offline [Top 20 Country Ranking (HTML)](figures/08_country_explorer.html) to inspect countries colored by loss coverage with hover details for nominal loss (USD B).
+> 💡 For the top 20 countries with exact hover figures and coverage shading, download and open the offline interactive chart [08_country_explorer.html](figures/08_country_explorer.html).
 
 | Country or Territory | Records | Loss Coverage | Reported Loss (USD B) |
 | --- | --- | --- | --- |
@@ -262,38 +223,18 @@ The raw input contains **0 exact duplicate rows**, zero invalid months (**0**), 
 | Viet Nam | 237 | 55.70% | 23.33 |
 | Australia | 235 | 72.77% | 61.19 |
 
-- **Core Finding:** The **United States (920)**, **China (895)**, and **India (645)** lead in country-impact counts. By reported economic loss, however, the top three shift to the **United States, China, and Japan**, jointly accounting for **62.12%** of all reported losses.
-- **Interpretation & Boundary:** Japan's divergence between frequency rank and monetary rank reinforces why country comparisons require three metrics together: count, reported loss, and coverage. Absolute counts are not normalized for population, land area, or GDP and do not represent a "most dangerous countries" index.
+By record count, the **United States** (920), **China** (895), and **India** (645) lead globally. By reported economic loss, however, the top three shift to the **United States**, **China**, and **Japan**, together accounting for **62.12%** of all reported damages. Japan ranks seventh in record count yet third in total loss, illustrating how high asset density amplifies single-event financial impact. Because these totals are not normalized by land area, population, or GDP, they reflect absolute documented scale rather than a "most dangerous countries" index.
 
 ---
 
-## 5. BI Enablement: Power BI Star Schema Exports
+## 4. Discussion and Future Directions
 
-To transition these findings from static reports to self-service executive exploration, `src/bi_export.py` automatically exports a clean **Power BI Star Schema** to [`reports/bi/`](bi/), documented in [`powerbi/README.md`](../powerbi/README.md):
-
-- **Star Schema Tables:** Three dimension tables (`dim_calendar`, `dim_geography`, `dim_disaster_type`) connect to one aggregated fact table (`fact_disaster_summary` at the `year × iso × disaster_type_id` grain) via clean `1:*` single-direction relationships—preserving data-redistribution boundaries while enabling dynamic cross-filtering in Power BI Desktop.
-- **Null-Safe Aggregation:** All-missing groups preserve blank values rather than zeros, keeping Power BI visuals aligned with the Python missing-value policy.
-
----
-
-## 6. Strategic Implications & Next Steps
-
-1. **Dual-Track Risk Governance:** Monitor recurring high-frequency hazards (floods, storms) separately from extreme tail-loss drivers (top 10% observed records) so averages never obscure catastrophic exposure.
-2. **Coverage-Stratified Modeling:** Future extensions should segment countries and decades into comparable reporting-coverage tiers and run missing-data sensitivity checks.
-3. **Exposure-Normalized Risk Rates:** Answering "where is real risk rising?" requires joining external denominators—World Bank population, GDP, asset stock, and verified constant-price deflators.
+1. **Separate recurring hazards from tail catastrophes**: Floods and storms drive day-to-day operational frequency, while the top 10% of observed-loss records account for 80% of reported economic damage. Risk monitoring should track both dimensions separately rather than relying on averages.
+2. **Keep coverage visible in every comparison**: With two-thirds of economic loss values missing—and stark regional disparities—any dashboard or country comparison should pair monetary totals with reporting coverage, or compare regions within similar coverage tiers.
+3. **Move toward exposure-normalized risk rates**: Answering "where is per-capita or GDP-adjusted risk highest?" or "are real losses rising?" requires joining external denominators—such as World Bank population, GDP, capital stock, and verified constant-price deflators.
 
 ---
 
-## 7. Conclusion & References
+## 5. Conclusion
 
-Across 14,329 country-impact records from 1970–2020, global disaster documentation is dominated in volume by floods and storms, led regionally by Asia, and heavily concentrated in economic loss at both the record and country levels. Because 66.62% of economic loss values are unobserved and reporting completeness varies widely, pairing impact metrics with explicit coverage guardrails is essential for credible analysis.
-
-By combining deterministic Python validation, strict missing-value hygiene, unified visual storytelling, and a ready-to-load Power BI Star Schema, this project demonstrates an end-to-end analytics workflow built for both methodological rigor and executive clarity.
-
-### References
-- [Kaggle: ALL NATURAL DISASTERS 1900-2021 / EOSDIS](https://www.kaggle.com/datasets/brsdincer/all-natural-disasters-19002021-eosdis)
-- [EM-DAT: Core Structure of the Database](https://doc.emdat.be/docs/data-structure-and-content/core-structure-of-the-database/)
-- [EM-DAT: Public Table and Field Definitions](https://doc.emdat.be/docs/data-structure-and-content/emdat-public-table/)
-- [EM-DAT: Caveat of Missing Data](https://files.emdat.be/docs/20240725%20Caveat%20of%20missing%20data%20in%20EM-DAT.pdf)
-
-> **Reproducibility:** Run `python -m src.run` to regenerate all tables, Power BI star-schema exports, and figures. Aggregate tables are in [`reports/tables/`](tables/); the input SHA-256 fingerprint and reconciled KPIs are in [`reports/summary.json`](summary.json).
+Across 14,329 country-level disaster records from 1970–2020, global disaster documentation shows a clear structural pattern: floods and storms lead in volume, Asia records the highest number of impacts, and reported economic losses are heavily concentrated at both the individual-record and country levels. At the same time, 66.62% economic loss missingness, uneven regional coverage, and nominal dollar reporting define clear interpretive boundaries—these findings accurately describe the structure of documented global impacts, while cross-country risk rankings and causal conclusions require exposure normalization and more complete underlying data.
