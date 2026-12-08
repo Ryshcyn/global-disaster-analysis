@@ -42,7 +42,7 @@
 - **[Jupyter Notebook](notebooks/disaster_analysis.ipynb)**：完整运行记录、汇总表与内嵌图表。
 - **[交互式国家排名（HTML）](reports/figures/08_country_explorer.html)**：下载后用浏览器离线打开，可按覆盖率配色并悬停查看前 20 国明细（GitHub 不直接渲染交互脚本）。
 - **[BI 汇总表](reports/bi/)**：按年份、国家和灾种整理好的 4 张 CSV 表，可直接导入 Power BI 做交互式筛选和画图。
-- **补充文档**：[数据说明](docs/DATA.md) · [分析方法](docs/METHODOLOGY.md) · [简历与面试整理](docs/INTERVIEW.zh-CN.md)
+- **补充文档**：[数据说明](docs/DATA.md) · [分析方法](docs/METHODOLOGY.md)
 
 ---
 
@@ -76,7 +76,7 @@ global-disaster-analysis/
 ├── reports/            # 中英文分析报告、汇总表 (tables/)、BI 表 (bi/)、图表 (figures/)
 ├── notebooks/          # 已执行的分析 Notebook
 ├── tests/              # 统计口径与缺失值回归测试
-├── docs/               # 数据字典、方法说明与面试整理
+├── docs/               # 数据字典与方法说明
 ├── tools/              # Notebook 执行与公开包打包脚本
 └── LICENSE             # MIT 许可证
 ```

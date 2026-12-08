@@ -42,7 +42,7 @@ Using a fixed **1970–2020** window covering **14,329 country-level disaster im
 - **[Executed Notebook](notebooks/disaster_analysis.ipynb)**: Reproducible code, summary tables, and embedded charts.
 - **[Interactive Country Ranking (HTML)](reports/figures/08_country_explorer.html)**: Download and open offline in a browser to inspect the top 20 countries with hover metrics (GitHub does not run HTML scripts inline).
 - **[BI-Ready Tables](reports/bi/)**: Four clean CSV tables organized by year, geography, and hazard type, ready to import into Power BI for interactive filtering and charting.
-- **Additional Docs**: [Data Notes (ZH)](docs/DATA.md) · [Methodology (ZH)](docs/METHODOLOGY.md) · [Interview Notes (ZH)](docs/INTERVIEW.zh-CN.md)
+- **Additional Docs**: [Data Notes (ZH)](docs/DATA.md) · [Methodology (ZH)](docs/METHODOLOGY.md)
 
 ---
 
@@ -76,7 +76,7 @@ global-disaster-analysis/
 ├── reports/            # Bilingual reports, summary tables (tables/), BI tables (bi/), figures (figures/)
 ├── notebooks/          # Executed analysis notebook
 ├── tests/              # Unit & regression tests for metrics and missing-value handling
-├── docs/               # Data dictionary, methodology, and interview notes
+├── docs/               # Data dictionary and methodology notes
 ├── tools/              # Notebook execution and public release packaging
 └── LICENSE             # MIT License
 ```
